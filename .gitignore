@@ -1,6 +1,14 @@
 # Generated reports
 /report-*.html
 reports/
+generated-reports/
+
+# Secrets & local config
+.env
+.env.*
+*.key
+*.pem
+*.secret
 
 # Python
 __pycache__/
