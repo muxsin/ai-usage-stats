@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Usage Report — Template</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --sidebar: #0f1219;
+    --surface: #141822;
+    --surface-2: #1a202e;
+    --surface-hover: #202738;
+    --border: #232a3b;
+    --border-strong: #2f384f;
+    --text: #eef1f7;
+    --text-muted: #939eb5;
+    --text-dim: #64708a;
+    --accent: #6366f1;
+    --accent-soft: rgba(99, 102, 241, 0.14);
+    --gemini: #4f8cff;
+    --gemini-soft: rgba(79, 140, 255, 0.14);
+    --claude: #e8834a;
+    --claude-soft: rgba(232, 131, 74, 0.14);
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.14);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.14);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.14);
+    --purple: #a78bfa;
+    --cyan: #22d3ee;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  .sidebar-header {
+    padding: 18px 16px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .brand-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--gemini), var(--claude));
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 13px;
+    color: #fff;
+  }
+
+  .brand-title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand-sub { font-size: 11px; color: var(--text-dim); font-family: var(--mono); }
+
+  .search-box {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .search-box::placeholder { color: var(--text-dim); }
+
+  .sidebar-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 10px 24px;
+  }
+
+  .nav-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    padding: 10px 8px 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-muted);
+    transition: background 0.12s, color 0.12s;
+    user-select: none;
+    gap: 8px;
+  }
+  .nav-item:hover { background: var(--surface); color: var(--text); }
+  .nav-item.active { background: var(--accent-soft); color: var(--text); font-weight: 500; }
+
+  .nav-item-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .nav-item-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-badge {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text-dim);
+    background: var(--surface-2);
+    padding: 1px 6px;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+  .nav-item.active .nav-badge { color: var(--text); background: rgba(255,255,255,0.08); }
+
+  .project-group { margin-bottom: 4px; }
+
+  .project-sessions {
+    margin-left: 14px;
+    padding-left: 10px;
+    border-left: 1px solid var(--border);
+    margin-top: 2px;
+    margin-bottom: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .session-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-muted);
+    gap: 6px;
+    transition: background 0.12s, color 0.12s;
+  }
+  .session-item:hover { background: var(--surface); color: var(--text); }
+  .session-item.active { background: var(--surface-2); color: #fff; font-weight: 500; border: 1px solid var(--border-strong); }
+
+  .session-meta {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot.gemini { background: var(--gemini); }
+  .dot.claude { background: var(--claude); }
+
+  /* Main Area */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100vh;
+  }
+
+  /* Topbar */
+  .topbar {
+    height: 58px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(11, 13, 18, 0.85);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 6px 14px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { background: var(--surface-2); color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+  .tab-btn.active.gemini { background: var(--gemini-soft); color: #9ec0ff; }
+  .tab-btn.active.claude { background: var(--claude-soft); color: #ffb387; }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .pill-group {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+  }
+  .pill-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .pill-btn.active { background: var(--surface-2); color: var(--text); font-weight: 500; }
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .breadcrumb button {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+  .breadcrumb button:hover { color: var(--text); background: var(--surface); }
+  .breadcrumb .current { color: var(--text); font-weight: 600; }
+
+  /* Content */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 22px 24px 48px;
+  }
+
+  .container {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* Header Banner */
+  .view-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .view-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+  .view-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+  }
+  .tag.gemini { background: var(--gemini-soft); color: #9ec0ff; border-color: rgba(79,140,255,0.28); }
+  .tag.claude { background: var(--claude-soft); color: #ffb387; border-color: rgba(232,131,74,0.28); }
+  .tag.green { background: var(--green-soft); color: var(--green); border-color: rgba(52,211,153,0.28); }
+  .tag.amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(251,191,36,0.28); }
+  .tag.red { background: var(--red-soft); color: var(--red); border-color: rgba(248,113,113,0.28); }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 760px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .kpi-label { font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; }
+  .kpi-value { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-family: var(--mono); }
+  .kpi-sub { font-size: 11px; color: var(--text-dim); }
+  .kpi-sub strong { color: var(--text-muted); font-weight: 500; }
+
+  /* Cards & Grids */
+  .grid-2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+  .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 1050px) { .grid-2, .grid-2-eq, .grid-3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .card-title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+  .card-sub { font-size: 11.5px; color: var(--text-dim); }
+
+  /* Stacked Bar */
+  .stack-bar {
+    height: 10px;
+    border-radius: 99px;
+    overflow: hidden;
+    display: flex;
+    background: var(--surface-2);
+    gap: 1px;
+  }
+  .stack-seg { height: 100%; transition: width 0.3s ease; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-swatch { width: 9px; height: 9px; border-radius: 3px; }
+
+  /* Horizontal Bar List */
+  .bar-list { display: flex; flex-direction: column; gap: 11px; }
+  .bar-row { display: flex; flex-direction: column; gap: 5px; }
+  .bar-row.clickable { cursor: pointer; padding: 6px 8px; margin: -6px -8px; border-radius: 8px; }
+  .bar-row.clickable:hover { background: var(--surface-2); }
+  .bar-row-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; gap: 8px; }
+  .bar-row-name { font-weight: 500; display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .bar-row-val { font-family: var(--mono); font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  .bar-track { height: 7px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+
+  /* Chart SVG */
+  .chart-wrap { width: 100%; position: relative; }
+  .chart-svg { width: 100%; height: 190px; display: block; overflow: visible; }
+  .chart-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: #0b0d12;
+    border: 1px solid var(--border-strong);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    display: none;
+    z-index: 20;
+    white-space: nowrap;
+  }
+
+  /* Heatmap */
+  .heatmap {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 5px;
+  }
+  .heat-cell {
+    aspect-ratio: 1.6;
+    border-radius: 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-family: var(--mono);
+    border: 1px solid rgba(255,255,255,0.04);
+  }
+
+  /* Insights */
+  .insight-list { display: flex; flex-direction: column; gap: 10px; }
+  .insight-item {
+    display: flex;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+  .insight-item.warn { border-left: 3px solid var(--amber); }
+  .insight-item.danger { border-left: 3px solid var(--red); }
+  .insight-item.good { border-left: 3px solid var(--green); }
+  .insight-title { font-weight: 600; margin-bottom: 2px; font-size: 12.5px; }
+  .insight-desc { color: var(--text-muted); font-size: 12px; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  th:hover { color: var(--text); }
+  td {
+    padding: 10px;
+    border-bottom: 1px solid rgba(35,42,59,0.6);
+    vertical-align: middle;
+  }
+  tr.clickable-row { cursor: pointer; transition: background 0.1s; }
+  tr.clickable-row:hover { background: var(--surface-2); }
+  .num { text-align: right; font-family: var(--mono); }
+
+  /* Back button */
+  .back-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .back-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+
+  .empty-state {
+    padding: 40px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="brand">
+      <div class="brand-icon">AI</div>
+      <div>
+        <div class="brand-title">AI Usage Report</div>
+        <div class="brand-sub" id="generatedMeta">2026-12-01 11:15</div>
+      </div>
+    </div>
+    <input id="searchInput" class="search-box" type="text" placeholder="Search projects or sessions..." />
+  </div>
+  <div class="sidebar-scroll" id="sidebarTree"></div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <div class="tabs" id="providerTabs">
+      <button class="tab-btn active" data-provider="all">All</button>
+      <button class="tab-btn gemini" data-provider="gemini"><span class="dot gemini"></span>Gemini</button>
+      <button class="tab-btn claude" data-provider="claude"><span class="dot claude"></span>Claude</button>
+    </div>
+
+    <div class="topbar-right">
+      <div class="pill-group" id="rangePills">
+        <button class="pill-btn active" data-range="all">All Time</button>
+        <button class="pill-btn" data-range="30">30D</button>
+        <button class="pill-btn" data-range="7">7D</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">
+    <div class="container" id="appRoot"></div>
+  </main>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * REPORT DATA (Mock template data — generator script will replace this JSON)
+ * ============================================================================
+ */
+const REPORT_DATA = {
+  generatedAt: "2026-12-01 11:15:32",
+  fileName: "report-2026-12-01-1115.html",
+  sessions: [
+    {
+      id: "s-01",
+      provider: "gemini",
+      project: "halqa",
+      title: "Application Token Optimization",
+      date: "2026-12-01",
+      hour: 10,
+      durationMin: 42,
+      category: "Optimization",
+      models: [
+        { name: "Gemini 4 Neon (Medium)", input: 420000, output: 38000, cached: 1280000, thinking: 64000, cost: 2.18, turns: 18 },
+        { name: "Gemini 3.5 Flash", input: 95000, output: 14000, cached: 210000, thinking: 8000, cost: 0.14, turns: 6 }
+      ],
+      modelSwitches: 1,
+      subagents: [
+        { role: "Codebase Researcher", tokens: 310000, cost: 0.28 },
+        { role: "Benchmark Runner", tokens: 145000, cost: 0.12 }
+      ],
+      tools: { read_file: 24, edit_file: 11, run_command: 9, grep_search: 14 },
+      turnHistory: [
+        { turn: 1, context: 18000, output: 1800 },
+        { turn: 4, context: 54000, output: 2400 },
+        { turn: 8, context: 112000, output: 3100 },
+        { turn: 12, context: 168000, output: 2900 },
+        { turn: 16, context: 224000, output: 4200 },
+        { turn: 20, context: 265000, output: 3800 },
+        { turn: 24, context: 312000, output: 2600 }
+      ],
+      flags: [
+        { level: "warn", title: "Context grew past 250K tokens", desc: "Consider running /compact after turn 14 to cut repeated input cost." },
+        { level: "good", title: "Strong cache hit rate (74%)", desc: "Prompt caching saved an estimated $3.90 in this session." }
+      ]
+    },
+    {
+      id: "s-02",
+      provider: "gemini",
+      project: "halqa",
+      title: "Phone Widget Logo Update",
+      date: "2026-11-30",
+      hour: 16,
+      durationMin: 18,
+      category: "Coding",
+      models: [
+        { name: "Gemini 4 Neon (Medium)", input: 118000, output: 15400, cached: 340000, thinking: 19000, cost: 0.64, turns: 9 }
+      ],
+      modelSwitches: 0,
+      subagents: [],
+      tools: { read_file: 8, edit_file: 5, run_command: 3 },
+      turnHistory: [
+        { turn: 1, context: 14000, output: 1200 },
+        { turn: 3, context: 38000, output: 1900 },
+        { turn: 6, context: 62000, output: 2200 },
+        { turn: 9, context: 84000, output: 1800 }
+      ],
+      flags: [
+        { level: "good", title: "Clean & compact session", desc: "Low context growth and zero retries." }
+      ]
+    },
+    {
+      id: "s-03",
+      provider: "gemini",
+      project: "web-player",
+      title: "Device Logs Feature Plan",
+      date: "2026-11-29",
+      hour: 14,
+      durationMin: 55,
+      category: "Planning",
+      models: [
+        { name: "Gemini 4 Neon (High)", input: 610000, output: 62000, cached: 1520000, thinking: 145000, cost: 4.35, turns: 22 }
+      ],
+      modelSwitches: 0,
+      subagents: [
+        { role: "API Schema Auditor", tokens: 420000, cost: 0.45 }
+      ],
+      tools: { read_file: 31, grep_search: 19, write_file: 4, browser: 5 },
+      turnHistory: [
+        { turn: 1, context: 22000, output: 2800 },
+        { turn: 6, context: 98000, output: 3500 },
+        { turn: 11, context: 185000, output: 4100 },
+        { turn: 16, context: 274000, output: 5200 },
+        { turn: 22, context: 368000, output: 4800 }
+      ],
+      flags: [
+        { level: "danger", title: "Heavy thinking + 368K context", desc: "High-tier model used for 22 turns without compacting; 2 large log reads added 90K tokens." }
+      ]
+    },
+    {
+      id: "s-04",
+      provider: "gemini",
+      project: "Standalone",
+      title: "Gemini Model Usage Guide",
+      date: "2026-12-01",
+      hour: 9,
+      durationMin: 12,
+      category: "Research",
+      models: [
+        { name: "Gemini 3.5 Flash", input: 45000, output: 11000, cached: 62000, thinking: 4000, cost: 0.06, turns: 5 }
+      ],
+      modelSwitches: 0,
+      subagents: [],
+      tools: { search_web: 4, read_file: 2 },
+      turnHistory: [
+        { turn: 1, context: 9000, output: 2100 },
+        { turn: 3, context: 24000, output: 2400 },
+        { turn: 5, context: 39000, output: 1900 }
+      ],
+      flags: []
+    },
+    {
+      id: "s-05",
+      provider: "claude",
+      project: "halqa",
+      title: "Claude Code Files In Repo",
+      date: "2026-11-30",
+      hour: 22,
+      durationMin: 36,
+      category: "Debugging",
+      models: [
+        { name: "Claude 4.5 Sonnet", input: 340000, output: 44000, cached: 1890000, thinking: 52000, cost: 2.84, turns: 19 }
+      ],
+      modelSwitches: 0,
+      subagents: [
+        { role: "Explore Agent", tokens: 260000, cost: 0.34 }
+      ],
+      tools: { Read: 28, Edit: 12, Bash: 15, Grep: 11 },
+      turnHistory: [
+        { turn: 1, context: 25000, output: 2100 },
+        { turn: 5, context: 79000, output: 2800 },
+        { turn: 10, context: 145000, output: 3200 },
+        { turn: 15, context: 210000, output: 2600 },
+        { turn: 19, context: 258000, output: 1900 }
+      ],
+      flags: [
+        { level: "good", title: "85% Cache Hit Rate", desc: "Claude prompt caching saved ~$4.60 across 19 turns." },
+        { level: "warn", title: "15 Bash runs with verbose logs", desc: "Piping test output through tail/head could save ~45K input tokens." }
+      ]
+    },
+    {
+      id: "s-06",
+      provider: "claude",
+      project: "web-player",
+      title: "Claude Code Session History Parser",
+      date: "2026-12-01",
+      hour: 8,
+      durationMin: 48,
+      category: "Coding",
+      models: [
+        { name: "Claude 4.5 Opus", input: 480000, output: 58000, cached: 2150000, thinking: 118000, cost: 8.92, turns: 16 },
+        { name: "Claude 4.5 Haiku", input: 88000, output: 12000, cached: 190000, thinking: 0, cost: 0.16, turns: 7 }
+      ],
+      modelSwitches: 1,
+      subagents: [
+        { role: "Test Writer", tokens: 195000, cost: 0.42 }
+      ],
+      tools: { Read: 22, Edit: 18, Bash: 11, Write: 4 },
+      turnHistory: [
+        { turn: 1, context: 28000, output: 3400 },
+        { turn: 6, context: 110000, output: 4100 },
+        { turn: 12, context: 198000, output: 3900 },
+        { turn: 18, context: 264000, output: 4500 },
+        { turn: 23, context: 310000, output: 3100 }
+      ],
+      flags: [
+        { level: "danger", title: "Opus used for boilerplate edits", desc: "Switching to Sonnet for routine edits would have cut this session's cost by ~58%." }
+      ]
+    },
+    {
+      id: "s-07",
+      provider: "claude",
+      project: "web-player",
+      title: "HLS Buffer Stutter Fix",
+      date: "2026-11-26",
+      hour: 19,
+      durationMin: 27,
+      category: "Debugging",
+      models: [
+        { name: "Claude 4.5 Sonnet", input: 210000, output: 29000, cached: 920000, thinking: 31000, cost: 1.62, turns: 12 }
+      ],
+      modelSwitches: 0,
+      subagents: [],
+      tools: { Read: 14, Edit: 7, Bash: 8, Grep: 9 },
+      turnHistory: [
+        { turn: 1, context: 19000, output: 1800 },
+        { turn: 4, context: 64000, output: 2500 },
+        { turn: 8, context: 118000, output: 2900 },
+        { turn: 12, context: 152000, output: 2100 }
+      ],
+      flags: []
+    },
+    {
+      id: "s-08",
+      provider: "gemini",
+      project: "halqa",
+      title: "Auth Token Refresh Refactor",
+      date: "2026-11-22",
+      hour: 11,
+      durationMin: 31,
+      category: "Refactoring",
+      models: [
+        { name: "Gemini 4 Neon (Medium)", input: 245000, output: 31000, cached: 780000, thinking: 42000, cost: 1.38, turns: 14 }
+      ],
+      modelSwitches: 0,
+      subagents: [],
+      tools: { read_file: 16, edit_file: 9, run_command: 6 },
+      turnHistory: [
+        { turn: 1, context: 20000, output: 2100 },
+        { turn: 5, context: 74000, output: 2600 },
+        { turn: 10, context: 132000, output: 2800 },
+        { turn: 14, context: 175000, output: 2200 }
+      ],
+      flags: []
+    }
+  ]
+};
+
+/**
+ * ============================================================================
+ * STATE & HELPERS
+ * ============================================================================
+ */
+const state = {
+  provider: "all",       // "all" | "gemini" | "claude"
+  range: "all",          // "all" | "30" | "7"
+  selectedProject: null, // null = All Projects, or project string
+  selectedSessionId: null,
+  search: "",
+  chartMetric: "tokens", // "tokens" | "cost"
+  sortBy: "tokens",
+  sortDir: "desc"
+};
+
+const fmtNum = (n) => {
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return Math.round(n).toLocaleString();
+};
+const fmtCost = (c) => "$" + c.toFixed(2);
+const fmtMin = (m) => m >= 60 ? `${Math.floor(m/60)}h ${m%60}m` : `${m}m`;
+
+function sessionTotals(s) {
+  let input = 0, output = 0, cached = 0, thinking = 0, cost = 0, turns = 0;
+  for (const m of s.models) {
+    input += m.input; output += m.output; cached += m.cached;
+    thinking += m.thinking; cost += m.cost; turns += m.turns;
+  }
+  const subagentTokens = (s.subagents || []).reduce((a, b) => a + b.tokens, 0);
+  const subagentCost = (s.subagents || []).reduce((a, b) => a + b.cost, 0);
+  const totalTokens = input + output + cached + thinking + subagentTokens;
+  const totalCost = cost + subagentCost;
+  const cacheRate = (input + cached) > 0 ? (cached / (input + cached)) * 100 : 0;
+  const toolCalls = Object.values(s.tools || {}).reduce((a, b) => a + b, 0);
+  const maxContext = (s.turnHistory || []).reduce((m, t) => Math.max(m, t.context), 0);
+  return { input, output, cached, thinking, subagentTokens, totalTokens, totalCost, turns, cacheRate, toolCalls, maxContext };
+}
+
+function getFilteredSessions(ignoreProject = false) {
+  const refDate = new Date(REPORT_DATA.generatedAt.split(" ")[0] + "T00:00:00");
+  return REPORT_DATA.sessions.filter(s => {
+    if (state.provider !== "all" && s.provider !== state.provider) return false;
+    if (!ignoreProject && state.selectedProject && s.project !== state.selectedProject) return false;
+    if (state.range !== "all") {
+      const days = parseInt(state.range, 10);
+      const d = new Date(s.date + "T00:00:00");
+      const diff = (refDate - d) / (1000 * 60 * 60 * 24);
+      if (diff > days) return false;
+    }
+    if (state.search.trim()) {
+      const q = state.search.toLowerCase();
+      if (!s.title.toLowerCase().includes(q) && !s.project.toLowerCase().includes(q) && !s.category.toLowerCase().includes(q)) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+/**
+ * ============================================================================
+ * SIDEBAR RENDERING
+ * ============================================================================
+ */
+function renderSidebar() {
+  const tree = document.getElementById("sidebarTree");
+  const sessions = getFilteredSessions(true); // all projects matching provider + range + search
+  const byProject = new Map();
+  let grandTokens = 0;
+
+  for (const s of sessions) {
+    const t = sessionTotals(s);
+    grandTokens += t.totalTokens;
+    if (!byProject.has(s.project)) byProject.set(s.project, { tokens: 0, sessions: [] });
+    const entry = byProject.get(s.project);
+    entry.tokens += t.totalTokens;
+    entry.sessions.push({ ...s, _t: t });
+  }
+
+  const projectsSorted = [...byProject.entries()].sort((a, b) => b[1].tokens - a[1].tokens);
+
+  let html = `
+    <div class="nav-item ${!state.selectedProject && !state.selectedSessionId ? "active" : ""}" data-action="all-projects">
+      <div class="nav-item-left">
+        <span>◎</span>
+        <span class="nav-item-title">All Projects</span>
+      </div>
+      <span class="nav-badge">${fmtNum(grandTokens)}</span>
+    </div>
+    <div class="nav-section-label">Projects (${projectsSorted.length})</div>
+  `;
+
+  if (projectsSorted.length === 0) {
+    html += `<div class="empty-state" style="padding:16px">No matching sessions</div>`;
+  }
+
+  for (const [proj, data] of projectsSorted) {
+    const isProjActive = state.selectedProject === proj && !state.selectedSessionId;
+    const isExpanded = state.selectedProject === proj || data.sessions.some(s => s.id === state.selectedSessionId) || state.search.trim().length > 0;
+    data.sessions.sort((a, b) => b._t.totalTokens - a._t.totalTokens);
+
+    html += `
+      <div class="project-group">
+        <div class="nav-item ${isProjActive ? "active" : ""}" data-action="select-project" data-project="${proj}">
+          <div class="nav-item-left">
+            <span>${isExpanded ? "▾" : "▸"}</span>
+            <span class="nav-item-title">${proj}</span>
+          </div>
+          <span class="nav-badge">${fmtNum(data.tokens)}</span>
+        </div>
+        ${isExpanded ? `
+          <div class="project-sessions">
+            ${data.sessions.map(s => `
+              <div class="session-item ${state.selectedSessionId === s.id ? "active" : ""}" data-action="select-session" data-id="${s.id}" data-project="${proj}">
+                <div class="nav-item-left">
+                  <span class="dot ${s.provider}"></span>
+                  <span class="nav-item-title" title="${s.title}">${s.title}</span>
+                </div>
+                <span class="session-meta">${fmtNum(s._t.totalTokens)}</span>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  tree.innerHTML = html;
+
+  tree.querySelectorAll("[data-action='all-projects']").forEach(el => {
+    el.onclick = () => { state.selectedProject = null; state.selectedSessionId = null; render(); };
+  });
+  tree.querySelectorAll("[data-action='select-project']").forEach(el => {
+    el.onclick = () => {
+      const p = el.dataset.project;
+      state.selectedProject = p;
+      state.selectedSessionId = null;
+      render();
+    };
+  });
+  tree.querySelectorAll("[data-action='select-session']").forEach(el => {
+    el.onclick = () => {
+      state.selectedProject = el.dataset.project;
+      state.selectedSessionId = el.dataset.id;
+      render();
+    };
+  });
+}
+
+/**
+ * ============================================================================
+ * DASHBOARD RENDERING (ALL PROJECTS OR SINGLE PROJECT)
+ * ============================================================================
+ */
+function renderDashboard() {
+  const root = document.getElementById("appRoot");
+  const sessions = getFilteredSessions(false);
+
+  if (sessions.length === 0) {
+    root.innerHTML = `<div class="card"><div class="empty-state">No usage data for the current filter.</div></div>`;
+    return;
+  }
+
+  // Aggregate metrics
+  let input = 0, output = 0, cached = 0, thinking = 0, subTokens = 0, totalTokens = 0, totalCost = 0, totalTurns = 0, totalMin = 0, totalTools = 0, switches = 0;
+  const modelMap = new Map();
+  const projectMap = new Map();
+  const catMap = new Map();
+  const toolMap = new Map();
+  const dayMap = new Map();
+  const hourBuckets = new Array(24).fill(0);
+  const allFlags = [];
+
+  for (const s of sessions) {
+    const t = sessionTotals(s);
+    input += t.input; output += t.output; cached += t.cached; thinking += t.thinking;
+    subTokens += t.subagentTokens; totalTokens += t.totalTokens; totalCost += t.totalCost;
+    totalTurns += t.turns; totalMin += s.durationMin; totalTools += t.toolCalls;
+    switches += s.modelSwitches || 0;
+
+    // Models
+    for (const m of s.models) {
+      const cur = modelMap.get(m.name) || { name: m.name, provider: s.provider, tokens: 0, cost: 0, turns: 0, input: 0, output: 0, cached: 0 };
+      cur.tokens += m.input + m.output + m.cached + m.thinking;
+      cur.cost += m.cost; cur.turns += m.turns;
+      cur.input += m.input; cur.output += m.output; cur.cached += m.cached;
+      modelMap.set(m.name, cur);
+    }
+    // Projects
+    const p = projectMap.get(s.project) || { name: s.project, tokens: 0, cost: 0, count: 0 };
+    p.tokens += t.totalTokens; p.cost += t.totalCost; p.count += 1;
+    projectMap.set(s.project, p);
+
+    // Categories
+    const c = catMap.get(s.category) || { name: s.category, tokens: 0, count: 0 };
+    c.tokens += t.totalTokens; c.count += 1;
+    catMap.set(s.category, c);
+
+    // Tools
+    for (const [k, v] of Object.entries(s.tools || {})) {
+      toolMap.set(k, (toolMap.get(k) || 0) + v);
+    }
+
+    // Days
+    const d = dayMap.get(s.date) || { date: s.date, tokens: 0, cost: 0, gemini: 0, claude: 0 };
+    d.tokens += t.totalTokens; d.cost += t.totalCost;
+    d[s.provider] += t.totalTokens;
+    dayMap.set(s.date, d);
+
+    // Hours
+    hourBuckets[s.hour || 0] += t.totalTokens;
+
+    // Flags
+    for (const f of (s.flags || [])) {
+      allFlags.push({ ...f, sessionTitle: s.title, sessionId: s.id, project: s.project });
+    }
+  }
+
+  const cacheHit = (input + cached) > 0 ? (cached / (input + cached)) * 100 : 0;
+  const estSaved = (cached / 1e6) * 2.4;
+  const models = [...modelMap.values()].sort((a, b) => b.tokens - a.tokens);
+  const projects = [...projectMap.values()].sort((a, b) => b.tokens - a.tokens);
+  const categories = [...catMap.values()].sort((a, b) => b.tokens - a.tokens);
+  const tools = [...toolMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const days = [...dayMap.values()].sort((a, b) => a.date.localeCompare(b.date));
+
+  const topModel = models[0]?.name || "-";
+  const topProject = projects[0]?.name || "-";
+  const providerLabel = state.provider === "all" ? "Gemini + Claude" : state.provider === "gemini" ? "Gemini (Antigravity)" : "Claude";
+
+  // Sort sessions for table
+  const sortedSessions = sessions.map(s => ({ ...s, _t: sessionTotals(s) })).sort((a, b) => {
+    const dir = state.sortDir === "desc" ? -1 : 1;
+    if (state.sortBy === "cost") return (a._t.totalCost - b._t.totalCost) * dir;
+    if (state.sortBy === "turns") return (a._t.turns - b._t.turns) * dir;
+    if (state.sortBy === "date") return a.date.localeCompare(b.date) * dir;
+    return (a._t.totalTokens - b._t.totalTokens) * dir;
+  });
+
+  // Composition percentages
+  const pct = (v) => totalTokens > 0 ? ((v / totalTokens) * 100).toFixed(1) : "0.0";
+
+  root.innerHTML = `
+    <div class="view-header">
+      <div>
+        <div class="breadcrumb">
+          <button onclick="state.selectedProject=null;state.selectedSessionId=null;render()">All Projects</button>
+          ${state.selectedProject ? `<span>/</span><span class="current">${state.selectedProject}</span>` : ""}
+        </div>
+        <div class="view-title" style="margin-top:4px">
+          ${state.selectedProject ? `Project: ${state.selectedProject}` : "Full AI Usage Overview"}
+          <span class="tag ${state.provider !== 'all' ? state.provider : ''}">${providerLabel}</span>
+        </div>
+        <div class="view-sub">${sessions.length} sessions · ${totalTurns} turns · ${fmtMin(totalMin)} active time · ${switches} model switches</div>
+      </div>
+    </div>
+
+    <!-- KPI ROW -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Total Tokens</span><span>🔥</span></div>
+        <div class="kpi-value">${fmtNum(totalTokens)}</div>
+        <div class="kpi-sub">In <strong>${fmtNum(input)}</strong> · Out <strong>${fmtNum(output)}</strong></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Est. Cost</span><span>💵</span></div>
+        <div class="kpi-value">${fmtCost(totalCost)}</div>
+        <div class="kpi-sub">Saved ~<strong style="color:var(--green)">${fmtCost(estSaved)}</strong> via cache</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Cache Hit Rate</span><span>⚡</span></div>
+        <div class="kpi-value" style="color:var(--green)">${cacheHit.toFixed(1)}%</div>
+        <div class="kpi-sub"><strong>${fmtNum(cached)}</strong> cached tokens</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Sessions / Turns</span><span>💬</span></div>
+        <div class="kpi-value">${sessions.length} <span style="font-size:14px;color:var(--text-dim)">/ ${totalTurns}</span></div>
+        <div class="kpi-sub">Avg <strong>${fmtNum(totalTokens / Math.max(totalTurns, 1))}</strong> / turn</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Active Time</span><span>⏱</span></div>
+        <div class="kpi-value">${fmtMin(totalMin)}</div>
+        <div class="kpi-sub"><strong>${totalTools}</strong> tool calls</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Top Model</span><span>★</span></div>
+        <div class="kpi-value" style="font-size:14px;line-height:1.35;margin-top:4px">${topModel}</div>
+        <div class="kpi-sub">Top project: <strong>${topProject}</strong></div>
+      </div>
+    </div>
+
+    <!-- TOKEN COMPOSITION BAR -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Token Composition</div>
+          <div class="card-sub">Breakdown of input, output, cached reads, reasoning/thinking, and subagents</div>
+        </div>
+        <div class="card-sub" style="font-family:var(--mono)">${fmtNum(totalTokens)} total</div>
+      </div>
+      <div class="stack-bar">
+        <div class="stack-seg" style="width:${pct(cached)}%;background:var(--green)" title="Cached: ${fmtNum(cached)}"></div>
+        <div class="stack-seg" style="width:${pct(input)}%;background:var(--gemini)" title="Input: ${fmtNum(input)}"></div>
+        <div class="stack-seg" style="width:${pct(subTokens)}%;background:var(--cyan)" title="Subagents: ${fmtNum(subTokens)}"></div>
+        <div class="stack-seg" style="width:${pct(thinking)}%;background:var(--purple)" title="Thinking: ${fmtNum(thinking)}"></div>
+        <div class="stack-seg" style="width:${pct(output)}%;background:var(--claude)" title="Output: ${fmtNum(output)}"></div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--green)"></span>Cached: <strong>${fmtNum(cached)}</strong> (${pct(cached)}%)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--gemini)"></span>Input: <strong>${fmtNum(input)}</strong> (${pct(input)}%)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span>Subagents: <strong>${fmtNum(subTokens)}</strong> (${pct(subTokens)}%)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--purple)"></span>Thinking: <strong>${fmtNum(thinking)}</strong> (${pct(thinking)}%)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--claude)"></span>Output: <strong>${fmtNum(output)}</strong> (${pct(output)}%)</div>
+      </div>
+    </div>
+
+    <!-- TRENDS + MODELS -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Daily Burn Trend</div>
+            <div class="card-sub">Daily average: ${fmtNum(totalTokens / Math.max(days.length, 1))} tokens · ${fmtCost(totalCost / Math.max(days.length, 1))}</div>
+          </div>
+          <div class="pill-group">
+            <button class="pill-btn ${state.chartMetric==='tokens'?'active':''}" onclick="state.chartMetric='tokens';renderDashboard()">Tokens</button>
+            <button class="pill-btn ${state.chartMetric==='cost'?'active':''}" onclick="state.chartMetric='cost';renderDashboard()">Cost</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <div id="trendTooltip" class="chart-tooltip"></div>
+          ${renderBarChartSVG(days, state.chartMetric)}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">By Model</div>
+            <div class="card-sub">Tokens, cost, and avg tokens per turn</div>
+          </div>
+        </div>
+        <div class="bar-list">
+          ${models.map(m => {
+            const share = (m.tokens / Math.max(totalTokens, 1)) * 100;
+            const color = m.provider === "gemini" ? "var(--gemini)" : "var(--claude)";
+            return `
+              <div class="bar-row">
+                <div class="bar-row-top">
+                  <span class="bar-row-name"><span class="dot ${m.provider}"></span>${m.name}</span>
+                  <span class="bar-row-val">${fmtNum(m.tokens)} · ${fmtCost(m.cost)}</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.max(share, 2)}%;background:${color}"></div></div>
+                <div class="card-sub">${share.toFixed(1)}% share · ${m.turns} turns · avg ${fmtNum(m.tokens/Math.max(m.turns,1))}/turn</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    </div>
+
+    <!-- PROJECTS + FOR WHAT + TOOLS -->
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">By Project (Where)</div>
+            <div class="card-sub">Click a project to filter</div>
+          </div>
+        </div>
+        <div class="bar-list">
+          ${projects.map(p => {
+            const share = (p.tokens / Math.max(totalTokens, 1)) * 100;
+            return `
+              <div class="bar-row clickable" onclick="state.selectedProject='${p.name}';state.selectedSessionId=null;render()">
+                <div class="bar-row-top">
+                  <span class="bar-row-name">📁 ${p.name}</span>
+                  <span class="bar-row-val">${fmtNum(p.tokens)} (${share.toFixed(0)}%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.max(share,3)}%;background:var(--accent)"></div></div>
+                <div class="card-sub">${p.count} sessions · ${fmtCost(p.cost)}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">By Task (For What)</div>
+            <div class="card-sub">Main agent vs subagents: ${pct(totalTokens - subTokens)}% / ${pct(subTokens)}%</div>
+          </div>
+        </div>
+        <div class="bar-list">
+          ${categories.map((c, idx) => {
+            const colors = ["var(--gemini)", "var(--claude)", "var(--purple)", "var(--green)", "var(--amber)"];
+            const share = (c.tokens / Math.max(totalTokens, 1)) * 100;
+            return `
+              <div class="bar-row">
+                <div class="bar-row-top">
+                  <span class="bar-row-name">${c.name}</span>
+                  <span class="bar-row-val">${fmtNum(c.tokens)} · ${c.count} chats</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.max(share,3)}%;background:${colors[idx % colors.length]}"></div></div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Top Tools Used</div>
+            <div class="card-sub">${totalTools} total tool invocations</div>
+          </div>
+        </div>
+        <div class="bar-list">
+          ${tools.map(([name, count]) => {
+            const maxC = tools[0]?.[1] || 1;
+            return `
+              <div class="bar-row">
+                <div class="bar-row-top">
+                  <span class="bar-row-name" style="font-family:var(--mono);font-size:12px">${name}</span>
+                  <span class="bar-row-val">${count}</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${(count/maxC)*100}%;background:var(--cyan)"></div></div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    </div>
+
+    <!-- PEAK HOURS + INSIGHTS -->
+    <div class="grid-2-eq">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Peak Usage Hours</div>
+            <div class="card-sub">24-hour burn intensity (local time)</div>
+          </div>
+        </div>
+        <div class="heatmap">
+          ${hourBuckets.map((val, h) => {
+            const maxH = Math.max(...hourBuckets, 1);
+            const alpha = val === 0 ? 0.04 : 0.14 + (val / maxH) * 0.72;
+            return `
+              <div class="heat-cell" style="background:rgba(99,102,241,${alpha.toFixed(2)});color:${val/maxH > 0.5 ? '#fff' : 'var(--text-dim)'}" title="${String(h).padStart(2,'0')}:00 — ${fmtNum(val)} tokens">
+                <span>${String(h).padStart(2,'0')}h</span>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Insights & Waste Flags</div>
+            <div class="card-sub">Auto-detected savings & high-burn patterns</div>
+          </div>
+        </div>
+        <div class="insight-list">
+          ${allFlags.length ? allFlags.slice(0, 4).map(f => `
+            <div class="insight-item ${f.level}" style="cursor:pointer" onclick="state.selectedProject='${f.project}';state.selectedSessionId='${f.sessionId}';render()">
+              <div>
+                <div class="insight-title">${f.title} <span style="color:var(--text-dim);font-weight:400">· ${f.sessionTitle}</span></div>
+                <div class="insight-desc">${f.desc}</div>
+              </div>
+            </div>
+          `).join("") : `<div class="card-sub">No waste flags detected in this view.</div>`}
+        </div>
+      </div>
+    </div>
+
+    <!-- SESSIONS TABLE -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Sessions Breakdown</div>
+          <div class="card-sub">Click any session to inspect full turn-by-turn stats</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Session</th>
+              <th>Project</th>
+              <th>Task</th>
+              <th>Primary Model</th>
+              <th class="num" onclick="toggleSort('date')">Date</th>
+              <th class="num" onclick="toggleSort('turns')">Turns</th>
+              <th class="num" onclick="toggleSort('tokens')">Tokens ▾</th>
+              <th class="num" onclick="toggleSort('cost')">Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sortedSessions.map(s => `
+              <tr class="clickable-row" onclick="state.selectedProject='${s.project}';state.selectedSessionId='${s.id}';render()">
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;font-weight:500">
+                    <span class="dot ${s.provider}"></span>
+                    <span>${s.title}</span>
+                  </div>
+                </td>
+                <td><span class="tag">${s.project}</span></td>
+                <td><span class="card-sub">${s.category}</span></td>
+                <td style="color:var(--text-muted);font-size:12px">${s.models[0]?.name || "-"}</td>
+                <td class="num" style="color:var(--text-dim)">${s.date}</td>
+                <td class="num">${s._t.turns}</td>
+                <td class="num" style="font-weight:600">${fmtNum(s._t.totalTokens)}</td>
+                <td class="num">${fmtCost(s._t.totalCost)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  attachChartTooltips();
+}
+
+/**
+ * ============================================================================
+ * SESSION DEEP-DIVE VIEW
+ * ============================================================================
+ */
+function renderSessionView(session) {
+  const root = document.getElementById("appRoot");
+  const t = sessionTotals(session);
+  const pct = (v) => t.totalTokens > 0 ? ((v / t.totalTokens) * 100).toFixed(1) : "0.0";
+  const tools = Object.entries(session.tools || {}).sort((a, b) => b[1] - a[1]);
+
+  root.innerHTML = `
+    <div class="view-header">
+      <div>
+        <div class="breadcrumb">
+          <button onclick="state.selectedProject=null;state.selectedSessionId=null;render()">All Projects</button>
+          <span>/</span>
+          <button onclick="state.selectedSessionId=null;render()">${session.project}</button>
+          <span>/</span>
+          <span class="current">${session.title}</span>
+        </div>
+        <div class="view-title" style="margin-top:6px">
+          ${session.title}
+          <span class="tag ${session.provider}">${session.provider === "gemini" ? "Gemini" : "Claude"}</span>
+          <span class="tag">${session.category}</span>
+        </div>
+        <div class="view-sub">${session.date} at ${String(session.hour).padStart(2,"0")}:00 · ${fmtMin(session.durationMin)} duration · Max context ${fmtNum(t.maxContext)}</div>
+      </div>
+      <button class="back-btn" onclick="state.selectedSessionId=null;render()">← Back to ${session.project}</button>
+    </div>
+
+    <!-- SESSION KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Session Tokens</span></div>
+        <div class="kpi-value">${fmtNum(t.totalTokens)}</div>
+        <div class="kpi-sub">In <strong>${fmtNum(t.input)}</strong> · Out <strong>${fmtNum(t.output)}</strong></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Session Cost</span></div>
+        <div class="kpi-value">${fmtCost(t.totalCost)}</div>
+        <div class="kpi-sub">${session.models.length} model(s) · ${session.modelSwitches} switch(es)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Cache Hit Rate</span></div>
+        <div class="kpi-value" style="color:var(--green)">${t.cacheRate.toFixed(1)}%</div>
+        <div class="kpi-sub"><strong>${fmtNum(t.cached)}</strong> cached</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Turns</span></div>
+        <div class="kpi-value">${t.turns}</div>
+        <div class="kpi-sub">Avg <strong>${fmtNum(t.totalTokens/Math.max(t.turns,1))}</strong> / turn</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Peak Context</span></div>
+        <div class="kpi-value" style="color:${t.maxContext > 250000 ? 'var(--amber)' : 'var(--text)'}">${fmtNum(t.maxContext)}</div>
+        <div class="kpi-sub">Thinking: <strong>${fmtNum(t.thinking)}</strong></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span>Tools / Subagents</span></div>
+        <div class="kpi-value">${t.toolCalls} <span style="font-size:14px;color:var(--text-dim)">/ ${(session.subagents||[]).length}</span></div>
+        <div class="kpi-sub">Subagent tokens: <strong>${fmtNum(t.subagentTokens)}</strong></div>
+      </div>
+    </div>
+
+    <!-- SESSION TOKEN BAR -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Session Token Breakdown</div>
+        <div class="card-sub" style="font-family:var(--mono)">${fmtNum(t.totalTokens)} total</div>
+      </div>
+      <div class="stack-bar">
+        <div class="stack-seg" style="width:${pct(t.cached)}%;background:var(--green)"></div>
+        <div class="stack-seg" style="width:${pct(t.input)}%;background:var(--gemini)"></div>
+        <div class="stack-seg" style="width:${pct(t.subagentTokens)}%;background:var(--cyan)"></div>
+        <div class="stack-seg" style="width:${pct(t.thinking)}%;background:var(--purple)"></div>
+        <div class="stack-seg" style="width:${pct(t.output)}%;background:var(--claude)"></div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--green)"></span>Cached ${fmtNum(t.cached)} (${pct(t.cached)}%)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--gemini)"></span>Input ${fmtNum(t.input)} (${pct(t.input)}%)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span>Subagents ${fmtNum(t.subagentTokens)} (${pct(t.subagentTokens)}%)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--purple)"></span>Thinking ${fmtNum(t.thinking)} (${pct(t.thinking)}%)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--claude)"></span>Output ${fmtNum(t.output)} (${pct(t.output)}%)</div>
+      </div>
+    </div>
+
+    <!-- CONTEXT GROWTH + MODELS -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Context Growth Over Turns</div>
+            <div class="card-sub">Shows how heavy the conversation context got across turns</div>
+          </div>
+        </div>
+        ${renderContextLineSVG(session.turnHistory || [], session.provider)}
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Models & Subagents Used</div>
+        </div>
+        <div class="bar-list">
+          ${session.models.map(m => {
+            const mt = m.input + m.output + m.cached + m.thinking;
+            return `
+              <div class="bar-row">
+                <div class="bar-row-top">
+                  <span class="bar-row-name"><span class="dot ${session.provider}"></span>${m.name}</span>
+                  <span class="bar-row-val">${fmtNum(mt)} · ${fmtCost(m.cost)}</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${(mt/t.totalTokens)*100}%;background:${session.provider==='gemini'?'var(--gemini)':'var(--claude)'}"></div></div>
+                <div class="card-sub">${m.turns} turns · In ${fmtNum(m.input)} · Out ${fmtNum(m.output)} · Cache ${fmtNum(m.cached)}</div>
+              </div>
+            `;
+          }).join("")}
+          ${(session.subagents || []).map(sa => `
+            <div class="bar-row">
+              <div class="bar-row-top">
+                <span class="bar-row-name">↳ Subagent: ${sa.role}</span>
+                <span class="bar-row-val">${fmtNum(sa.tokens)} · ${fmtCost(sa.cost)}</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${(sa.tokens/t.totalTokens)*100}%;background:var(--cyan)"></div></div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    </div>
+
+    <!-- TOOLS + SESSION FLAGS -->
+    <div class="grid-2-eq">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Tools Called (${t.toolCalls})</div>
+        </div>
+        <div class="bar-list">
+          ${tools.map(([name, count]) => `
+            <div class="bar-row">
+              <div class="bar-row-top">
+                <span class="bar-row-name" style="font-family:var(--mono);font-size:12px">${name}</span>
+                <span class="bar-row-val">${count}</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${(count/(tools[0]?.[1]||1))*100}%;background:var(--cyan)"></div></div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Session Analysis & Flags</div>
+        </div>
+        <div class="insight-list">
+          ${(session.flags || []).length ? session.flags.map(f => `
+            <div class="insight-item ${f.level}">
+              <div>
+                <div class="insight-title">${f.title}</div>
+                <div class="insight-desc">${f.desc}</div>
+              </div>
+            </div>
+          `).join("") : `<div class="card-sub">No issues flagged for this session.</div>`}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * ============================================================================
+ * SVG CHARTS (Zero dependencies)
+ * ============================================================================
+ */
+function renderBarChartSVG(days, metric) {
+  const W = 680, H = 190, padL = 44, padR = 12, padT = 14, padB = 28;
+  const maxVal = Math.max(...days.map(d => d[metric]), 1);
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+  const barW = Math.min(44, (innerW / Math.max(days.length, 1)) * 0.58);
+  const step = innerW / Math.max(days.length, 1);
+
+  let grid = "";
+  for (let i = 0; i <= 3; i++) {
+    const y = padT + (innerH / 3) * i;
+    const val = maxVal * (1 - i / 3);
+    grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)" />`;
+    grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#64708a" font-size="10" font-family="var(--mono)">${metric === "cost" ? "$" + val.toFixed(1) : fmtNum(val)}</text>`;
+  }
+
+  let bars = "";
+  days.forEach((d, i) => {
+    const x = padL + i * step + (step - barW) / 2;
+    const h = (d[metric] / maxVal) * innerH;
+    const y = padT + innerH - h;
+    const color = state.provider === "gemini" ? "var(--gemini)" : state.provider === "claude" ? "var(--claude)" : "var(--accent)";
+    bars += `
+      <rect class="trend-bar" x="${x}" y="${y}" width="${barW}" height="${Math.max(h, 2)}" rx="5" fill="${color}" opacity="0.88"
+        data-tip="${d.date} · ${fmtNum(d.tokens)} tokens · ${fmtCost(d.cost)}" />
+      <text x="${x + barW / 2}" y="${H - 8}" text-anchor="middle" fill="#64708a" font-size="10" font-family="var(--mono)">${d.date.slice(5)}</text>
+    `;
+  });
+
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">${grid}${bars}</svg>`;
+}
+
+function renderContextLineSVG(points, provider) {
+  if (!points.length) return `<div class="card-sub">No turn history recorded.</div>`;
+  const W = 640, H = 190, padL = 48, padR = 16, padT = 16, padB = 28;
+  const maxC = Math.max(...points.map(p => p.context), 1);
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+  const color = provider === "gemini" ? "#4f8cff" : "#e8834a";
+
+  const coords = points.map((p, i) => {
+    const x = padL + (i / Math.max(points.length - 1, 1)) * innerW;
+    const y = padT + innerH - (p.context / maxC) * innerH;
+    return { x, y, ...p };
+  });
+
+  const linePath = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x},${c.y}`).join(" ");
+  const areaPath = `${linePath} L${coords[coords.length - 1].x},${padT + innerH} L${coords[0].x},${padT + innerH} Z`;
+
+  let grid = "";
+  for (let i = 0; i <= 3; i++) {
+    const y = padT + (innerH / 3) * i;
+    const val = maxC * (1 - i / 3);
+    grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)" />`;
+    grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#64708a" font-size="10" font-family="var(--mono)">${fmtNum(val)}</text>`;
+  }
+
+  const dots = coords.map(c => `
+    <circle cx="${c.x}" cy="${c.y}" r="4" fill="${color}" stroke="#0b0d12" stroke-width="2">
+      <title>Turn ${c.turn}: ${fmtNum(c.context)} context tokens</title>
+    </circle>
+    <text x="${c.x}" y="${H - 8}" text-anchor="middle" fill="#64708a" font-size="10" font-family="var(--mono)">T${c.turn}</text>
+  `).join("");
+
+  return `
+    <svg class="chart-svg" viewBox="0 0 ${W} ${H}">
+      ${grid}
+      <path d="${areaPath}" fill="${color}" opacity="0.14" />
+      <path d="${linePath}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" />
+      ${dots}
+    </svg>
+  `;
+}
+
+function attachChartTooltips() {
+  const tip = document.getElementById("trendTooltip");
+  if (!tip) return;
+  document.querySelectorAll(".trend-bar").forEach(bar => {
+    bar.addEventListener("mouseenter", (e) => {
+      tip.textContent = bar.dataset.tip;
+      tip.style.display = "block";
+    });
+    bar.addEventListener("mousemove", (e) => {
+      const rect = bar.closest(".chart-wrap").getBoundingClientRect();
+      tip.style.left = Math.min(e.clientX - rect.left + 12, rect.width - 200) + "px";
+      tip.style.top = (e.clientY - rect.top - 36) + "px";
+    });
+    bar.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  });
+}
+
+function toggleSort(col) {
+  if (state.sortBy === col) state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
+  else { state.sortBy = col; state.sortDir = "desc"; }
+  renderDashboard();
+}
+
+/**
+ * ============================================================================
+ * MAIN RENDER & EVENTS
+ * ============================================================================
+ */
+function render() {
+  renderSidebar();
+  if (state.selectedSessionId) {
+    const s = REPORT_DATA.sessions.find(x => x.id === state.selectedSessionId);
+    if (s && (state.provider === "all" || s.provider === state.provider)) {
+      renderSessionView(s);
+      return;
+    } else {
+      state.selectedSessionId = null;
+    }
+  }
+  renderDashboard();
+}
+
+document.getElementById("generatedMeta").textContent = REPORT_DATA.generatedAt;
+
+document.querySelectorAll("#providerTabs .tab-btn").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#providerTabs .tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.provider = btn.dataset.provider;
+    state.selectedSessionId = null;
+    render();
+  };
+});
+
+document.querySelectorAll("#rangePills .pill-btn").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#rangePills .pill-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.range = btn.dataset.range;
+    render();
+  };
+});
+
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  state.search = e.target.value;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>

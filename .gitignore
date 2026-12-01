@@ -1,5 +1,6 @@
 # Generated reports
-report-*.html
+/report-*.html
+reports/
 
 # Python
 __pycache__/
