@@ -280,6 +280,53 @@
   }
   .pill-btn.active { background: var(--surface-2); color: var(--text); font-weight: 500; }
 
+  .custom-range-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 24px;
+    background: var(--sidebar);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .custom-range-bar.open { display: flex; }
+  .dt-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dt-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-family: var(--mono);
+    color-scheme: dark;
+    outline: none;
+  }
+  .dt-input:focus { border-color: var(--accent); }
+  .dt-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .dt-btn:hover { opacity: 0.9; }
+  .dt-btn.ghost {
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .dt-btn.ghost:hover { color: var(--text); background: var(--surface-2); }
+
   .breadcrumb {
     display: flex;
     align-items: center;
@@ -555,9 +602,24 @@
         <button class="pill-btn active" data-range="all">All Time</button>
         <button class="pill-btn" data-range="30">30D</button>
         <button class="pill-btn" data-range="7">7D</button>
+        <button class="pill-btn" data-range="custom">Custom</button>
       </div>
     </div>
   </header>
+
+  <div class="custom-range-bar" id="customRangeBar">
+    <div class="dt-field">
+      <label for="dtFrom">From</label>
+      <input type="datetime-local" id="dtFrom" class="dt-input" />
+    </div>
+    <div class="dt-field">
+      <label for="dtTo">To</label>
+      <input type="datetime-local" id="dtTo" class="dt-input" />
+    </div>
+    <button class="dt-btn" id="applyCustomRange">Apply</button>
+    <button class="dt-btn ghost" id="clearCustomRange">Reset</button>
+    <span id="customRangeSummary" style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text-dim)"></span>
+  </div>
 
   <main class="content">
     <div class="container" id="appRoot"></div>
@@ -796,7 +858,9 @@ const REPORT_DATA = {
  */
 const state = {
   provider: "all",       // "all" | "gemini" | "claude"
-  range: "all",          // "all" | "30" | "7"
+  range: "all",          // "all" | "30" | "7" | "custom"
+  customFrom: "",        // ISO local datetime string e.g. "2026-11-25T09:00"
+  customTo: "",          // ISO local datetime string e.g. "2026-12-01T23:59"
   selectedProject: null, // null = All Projects, or project string
   selectedSessionId: null,
   search: "",
@@ -830,15 +894,26 @@ function sessionTotals(s) {
   return { input, output, cached, thinking, subagentTokens, totalTokens, totalCost, turns, cacheRate, toolCalls, maxContext };
 }
 
+function getSessionTimestamp(s) {
+  if (s.startedAt) return new Date(s.startedAt);
+  const hh = String(s.hour || 0).padStart(2, "0");
+  return new Date(`${s.date}T${hh}:00:00`);
+}
+
 function getFilteredSessions(ignoreProject = false) {
-  const refDate = new Date(REPORT_DATA.generatedAt.split(" ")[0] + "T00:00:00");
+  const refDate = new Date(REPORT_DATA.generatedAt.replace(" ", "T"));
+  const fromDt = state.range === "custom" && state.customFrom ? new Date(state.customFrom) : null;
+  const toDt = state.range === "custom" && state.customTo ? new Date(state.customTo) : null;
   return REPORT_DATA.sessions.filter(s => {
     if (state.provider !== "all" && s.provider !== state.provider) return false;
     if (!ignoreProject && state.selectedProject && s.project !== state.selectedProject) return false;
-    if (state.range !== "all") {
+    const sDt = getSessionTimestamp(s);
+    if (state.range === "custom") {
+      if (fromDt && sDt < fromDt) return false;
+      if (toDt && sDt > toDt) return false;
+    } else if (state.range !== "all") {
       const days = parseInt(state.range, 10);
-      const d = new Date(s.date + "T00:00:00");
-      const diff = (refDate - d) / (1000 * 60 * 60 * 24);
+      const diff = (refDate - sDt) / (1000 * 60 * 60 * 24);
       if (diff > days) return false;
     }
     if (state.search.trim()) {
@@ -1619,14 +1694,63 @@ document.querySelectorAll("#providerTabs .tab-btn").forEach(btn => {
   };
 });
 
+const customRangeBar = document.getElementById("customRangeBar");
+const dtFromInput = document.getElementById("dtFrom");
+const dtToInput = document.getElementById("dtTo");
+const customRangeSummary = document.getElementById("customRangeSummary");
+
+function updateCustomRangeSummary() {
+  if (!state.customFrom && !state.customTo) {
+    customRangeSummary.textContent = "Select start and/or end date & time";
+  } else {
+    const f = state.customFrom ? state.customFrom.replace("T", " ") : "Beginning";
+    const t = state.customTo ? state.customTo.replace("T", " ") : "Now";
+    customRangeSummary.textContent = `Active window: ${f} → ${t}`;
+  }
+}
+
 document.querySelectorAll("#rangePills .pill-btn").forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll("#rangePills .pill-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     state.range = btn.dataset.range;
+    if (state.range === "custom") {
+      customRangeBar.classList.add("open");
+      if (!dtFromInput.value && REPORT_DATA.sessions.length) {
+        const dates = REPORT_DATA.sessions.map(s => getSessionTimestamp(s)).sort((a, b) => a - b);
+        const pad = n => String(n).padStart(2, "0");
+        const toLocal = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        dtFromInput.value = toLocal(dates[0]);
+        dtToInput.value = toLocal(new Date(REPORT_DATA.generatedAt.replace(" ", "T")));
+      }
+      updateCustomRangeSummary();
+    } else {
+      customRangeBar.classList.remove("open");
+    }
     render();
   };
 });
+
+document.getElementById("applyCustomRange").onclick = () => {
+  state.range = "custom";
+  state.customFrom = dtFromInput.value;
+  state.customTo = dtToInput.value;
+  updateCustomRangeSummary();
+  render();
+};
+
+document.getElementById("clearCustomRange").onclick = () => {
+  state.customFrom = "";
+  state.customTo = "";
+  dtFromInput.value = "";
+  dtToInput.value = "";
+  state.range = "all";
+  customRangeBar.classList.remove("open");
+  document.querySelectorAll("#rangePills .pill-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.range === "all");
+  });
+  render();
+};
 
 document.getElementById("searchInput").addEventListener("input", (e) => {
   state.search = e.target.value;
