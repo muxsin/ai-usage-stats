@@ -1,0 +1,108 @@
+{
+  "_comment": "Estimated USD pricing per 1,000,000 tokens. Edit values to match your API tier.",
+  "models": {
+    "gemini-4-carbon": {
+      "display": "Gemini 4 Carbon",
+      "input": 2.50,
+      "output": 15.00,
+      "cache_read": 0.25,
+      "thinking": 15.00
+    },
+    "gemini-4-neon": {
+      "display": "Gemini 4 Neon",
+      "input": 1.25,
+      "output": 10.00,
+      "cache_read": 0.125,
+      "thinking": 10.00
+    },
+    "gemini-4-hydrogen": {
+      "display": "Gemini 4 Hydrogen",
+      "input": 0.30,
+      "output": 1.50,
+      "cache_read": 0.03,
+      "thinking": 1.50
+    },
+    "gemini-3.5-pro": {
+      "display": "Gemini 3.5 Pro",
+      "input": 1.25,
+      "output": 10.00,
+      "cache_read": 0.125,
+      "thinking": 10.00
+    },
+    "gemini-3.5-flash": {
+      "display": "Gemini 3.5 Flash",
+      "input": 0.15,
+      "output": 0.60,
+      "cache_read": 0.015,
+      "thinking": 0.60
+    },
+    "gemini-2.5-pro": {
+      "display": "Gemini 2.5 Pro",
+      "input": 1.25,
+      "output": 10.00,
+      "cache_read": 0.125,
+      "thinking": 10.00
+    },
+    "gemini-2.5-flash": {
+      "display": "Gemini 2.5 Flash",
+      "input": 0.15,
+      "output": 0.60,
+      "cache_read": 0.015,
+      "thinking": 0.60
+    },
+    "claude-opus": {
+      "display": "Claude Opus",
+      "input": 15.00,
+      "output": 75.00,
+      "cache_read": 1.50,
+      "cache_creation_5m": 18.75,
+      "cache_creation_1h": 30.00,
+      "thinking": 75.00
+    },
+    "claude-sonnet": {
+      "display": "Claude Sonnet",
+      "input": 3.00,
+      "output": 15.00,
+      "cache_read": 0.30,
+      "cache_creation_5m": 3.75,
+      "cache_creation_1h": 6.00,
+      "thinking": 15.00
+    },
+    "claude-fable": {
+      "display": "Claude Fable",
+      "input": 3.00,
+      "output": 15.00,
+      "cache_read": 0.30,
+      "cache_creation_5m": 3.75,
+      "cache_creation_1h": 6.00,
+      "thinking": 15.00
+    },
+    "claude-haiku": {
+      "display": "Claude Haiku",
+      "input": 0.80,
+      "output": 4.00,
+      "cache_read": 0.08,
+      "cache_creation_5m": 1.00,
+      "cache_creation_1h": 1.60,
+      "thinking": 4.00
+    }
+  },
+  "defaults": {
+    "gemini": {
+      "display": "Gemini",
+      "input": 1.00,
+      "output": 5.00,
+      "cache_read": 0.10,
+      "thinking": 5.00
+    },
+    "claude": {
+      "display": "Claude",
+      "input": 3.00,
+      "output": 15.00,
+      "cache_read": 0.30,
+      "cache_creation_5m": 3.75,
+      "cache_creation_1h": 6.00,
+      "thinking": 15.00
+    }
+  }
+}
