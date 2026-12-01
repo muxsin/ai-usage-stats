@@ -569,6 +569,85 @@
     color: var(--text-dim);
     font-size: 13px;
   }
+
+  /* Sidebar Footer & Owner */
+  .sidebar-footer {
+    padding: 12px 10px 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--sidebar);
+  }
+  .owner-card {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .owner-name { font-size: 12px; font-weight: 600; color: var(--text); }
+  .owner-meta { font-size: 10.5px; color: var(--text-dim); }
+  .owner-links {
+    display: flex;
+    gap: 10px;
+    margin-top: 2px;
+    font-size: 11px;
+  }
+  .owner-links a {
+    color: var(--gemini);
+    text-decoration: none;
+  }
+  .owner-links a:hover { text-decoration: underline; }
+
+  /* Embedded Dev Webview */
+  .webview-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 180px);
+    min-height: 520px;
+  }
+  .webview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .webview-url {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .webview-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .webview-frame {
+    flex: 1;
+    width: 100%;
+    border: none;
+    background: #0b0d12;
+  }
+  .webview-note {
+    padding: 8px 14px;
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
 </style>
 </head>
 <body>
@@ -586,6 +665,7 @@
     <input id="searchInput" class="search-box" type="text" placeholder="Search projects or sessions..." />
   </div>
   <div class="sidebar-scroll" id="sidebarTree"></div>
+  <div class="sidebar-footer" id="sidebarFooter"></div>
 </aside>
 
 <!-- MAIN -->
@@ -632,9 +712,17 @@
  * REPORT DATA (Mock template data — generator script will replace this JSON)
  * ============================================================================
  */
+/*__REPORT_DATA_START__*/
 const REPORT_DATA = {
   generatedAt: "2026-12-01 11:15:32",
   fileName: "report-2026-12-01-1115.html",
+  owner: {
+    name: "Muxsinjon Maxsudovich",
+    role: "Software Engineer · Tashkent, Uzbekistan",
+    website: "https://www.muxsinjon.uz",
+    devPage: "https://www.muxsinjon.uz/dev",
+    github: "https://github.com/muxsin"
+  },
   sessions: [
     {
       id: "s-01",
@@ -850,6 +938,7 @@ const REPORT_DATA = {
     }
   ]
 };
+/*__REPORT_DATA_END__*/
 
 /**
  * ============================================================================
@@ -857,6 +946,7 @@ const REPORT_DATA = {
  * ============================================================================
  */
 const state = {
+  view: "dashboard",     // "dashboard" | "dev"
   provider: "all",       // "all" | "gemini" | "claude"
   range: "all",          // "all" | "30" | "7" | "custom"
   customFrom: "",        // ISO local datetime string e.g. "2026-11-25T09:00"
@@ -869,6 +959,13 @@ const state = {
   sortDir: "desc"
 };
 
+const escHtml = (val) => String(val ?? "")
+  .replace(/&/g, "&amp;")
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;")
+  .replace(/'/g, "&#39;");
+
 const fmtNum = (n) => {
   if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
   if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
@@ -879,19 +976,25 @@ const fmtCost = (c) => "$" + c.toFixed(2);
 const fmtMin = (m) => m >= 60 ? `${Math.floor(m/60)}h ${m%60}m` : `${m}m`;
 
 function sessionTotals(s) {
-  let input = 0, output = 0, cached = 0, thinking = 0, cost = 0, turns = 0;
+  let input = 0, output = 0, cached = 0, cacheWrite = 0, thinking = 0, cost = 0, turns = 0;
   for (const m of s.models) {
-    input += m.input; output += m.output; cached += m.cached;
-    thinking += m.thinking; cost += m.cost; turns += m.turns;
+    input += m.input || 0;
+    output += m.output || 0;
+    cached += m.cached || 0;
+    cacheWrite += m.cacheWrite || 0;
+    thinking += m.thinking || 0;
+    cost += m.cost || 0;
+    turns += m.turns || 0;
   }
-  const subagentTokens = (s.subagents || []).reduce((a, b) => a + b.tokens, 0);
-  const subagentCost = (s.subagents || []).reduce((a, b) => a + b.cost, 0);
-  const totalTokens = input + output + cached + thinking + subagentTokens;
+  const subagentTokens = (s.subagents || []).reduce((a, b) => a + (b.tokens || 0), 0);
+  const subagentCost = (s.subagents || []).reduce((a, b) => a + (b.cost || 0), 0);
+  const totalTokens = input + output + cached + cacheWrite + thinking + subagentTokens;
   const totalCost = cost + subagentCost;
-  const cacheRate = (input + cached) > 0 ? (cached / (input + cached)) * 100 : 0;
+  const cacheDenom = input + cached + cacheWrite;
+  const cacheRate = cacheDenom > 0 ? (cached / cacheDenom) * 100 : 0;
   const toolCalls = Object.values(s.tools || {}).reduce((a, b) => a + b, 0);
   const maxContext = (s.turnHistory || []).reduce((m, t) => Math.max(m, t.context), 0);
-  return { input, output, cached, thinking, subagentTokens, totalTokens, totalCost, turns, cacheRate, toolCalls, maxContext };
+  return { input, output, cached, cacheWrite, thinking, subagentTokens, totalTokens, totalCost, turns, cacheRate, toolCalls, maxContext };
 }
 
 function getSessionTimestamp(s) {
@@ -949,7 +1052,7 @@ function renderSidebar() {
   const projectsSorted = [...byProject.entries()].sort((a, b) => b[1].tokens - a[1].tokens);
 
   let html = `
-    <div class="nav-item ${!state.selectedProject && !state.selectedSessionId ? "active" : ""}" data-action="all-projects">
+    <div class="nav-item ${state.view === "dashboard" && !state.selectedProject && !state.selectedSessionId ? "active" : ""}" data-action="all-projects">
       <div class="nav-item-left">
         <span>◎</span>
         <span class="nav-item-title">All Projects</span>
@@ -964,26 +1067,26 @@ function renderSidebar() {
   }
 
   for (const [proj, data] of projectsSorted) {
-    const isProjActive = state.selectedProject === proj && !state.selectedSessionId;
+    const isProjActive = state.view === "dashboard" && state.selectedProject === proj && !state.selectedSessionId;
     const isExpanded = state.selectedProject === proj || data.sessions.some(s => s.id === state.selectedSessionId) || state.search.trim().length > 0;
     data.sessions.sort((a, b) => b._t.totalTokens - a._t.totalTokens);
 
     html += `
       <div class="project-group">
-        <div class="nav-item ${isProjActive ? "active" : ""}" data-action="select-project" data-project="${proj}">
+        <div class="nav-item ${isProjActive ? "active" : ""}" data-action="select-project" data-project="${escHtml(proj)}">
           <div class="nav-item-left">
             <span>${isExpanded ? "▾" : "▸"}</span>
-            <span class="nav-item-title">${proj}</span>
+            <span class="nav-item-title">${escHtml(proj)}</span>
           </div>
           <span class="nav-badge">${fmtNum(data.tokens)}</span>
         </div>
         ${isExpanded ? `
           <div class="project-sessions">
             ${data.sessions.map(s => `
-              <div class="session-item ${state.selectedSessionId === s.id ? "active" : ""}" data-action="select-session" data-id="${s.id}" data-project="${proj}">
+              <div class="session-item ${state.view === "dashboard" && state.selectedSessionId === s.id ? "active" : ""}" data-action="select-session" data-id="${escHtml(s.id)}" data-project="${escHtml(proj)}">
                 <div class="nav-item-left">
-                  <span class="dot ${s.provider}"></span>
-                  <span class="nav-item-title" title="${s.title}">${s.title}</span>
+                  <span class="dot ${escHtml(s.provider)}"></span>
+                  <span class="nav-item-title" title="${escHtml(s.title)}">${escHtml(s.title)}</span>
                 </div>
                 <span class="session-meta">${fmtNum(s._t.totalTokens)}</span>
               </div>
@@ -997,23 +1100,57 @@ function renderSidebar() {
   tree.innerHTML = html;
 
   tree.querySelectorAll("[data-action='all-projects']").forEach(el => {
-    el.onclick = () => { state.selectedProject = null; state.selectedSessionId = null; render(); };
+    el.onclick = () => { state.view = "dashboard"; state.selectedProject = null; state.selectedSessionId = null; render(); };
   });
   tree.querySelectorAll("[data-action='select-project']").forEach(el => {
     el.onclick = () => {
-      const p = el.dataset.project;
-      state.selectedProject = p;
+      state.view = "dashboard";
+      state.selectedProject = el.dataset.project;
       state.selectedSessionId = null;
       render();
     };
   });
   tree.querySelectorAll("[data-action='select-session']").forEach(el => {
     el.onclick = () => {
+      state.view = "dashboard";
       state.selectedProject = el.dataset.project;
       state.selectedSessionId = el.dataset.id;
       render();
     };
   });
+}
+
+function renderSidebarFooter() {
+  const footer = document.getElementById("sidebarFooter");
+  if (!footer) return;
+  const owner = REPORT_DATA.owner || {
+    name: "Muxsinjon Maxsudovich",
+    role: "Software Engineer · Tashkent, Uzbekistan",
+    website: "https://www.muxsinjon.uz",
+    devPage: "https://www.muxsinjon.uz/dev",
+    github: "https://github.com/muxsin"
+  };
+  footer.innerHTML = `
+    <div class="nav-item ${state.view === "dev" ? "active" : ""}" id="openDevNav">
+      <div class="nav-item-left">
+        <span>⌘</span>
+        <span class="nav-item-title">muxsinjon.uz/dev</span>
+      </div>
+      <span class="nav-badge">Web</span>
+    </div>
+    <div class="owner-card">
+      <div class="owner-name">${escHtml(owner.name)}</div>
+      <div class="owner-meta">${escHtml(owner.role)}</div>
+      <div class="owner-links">
+        <a href="${escHtml(owner.website)}" target="_blank" rel="noopener noreferrer">muxsinjon.uz</a>
+        <a href="${escHtml(owner.github)}" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  `;
+  document.getElementById("openDevNav").onclick = () => {
+    state.view = "dev";
+    render();
+  };
 }
 
 /**
@@ -1031,7 +1168,7 @@ function renderDashboard() {
   }
 
   // Aggregate metrics
-  let input = 0, output = 0, cached = 0, thinking = 0, subTokens = 0, totalTokens = 0, totalCost = 0, totalTurns = 0, totalMin = 0, totalTools = 0, switches = 0;
+  let input = 0, output = 0, cached = 0, cacheWrite = 0, thinking = 0, subTokens = 0, totalTokens = 0, totalCost = 0, estSaved = 0, totalTurns = 0, totalMin = 0, totalTools = 0, switches = 0;
   const modelMap = new Map();
   const projectMap = new Map();
   const catMap = new Map();
@@ -1042,17 +1179,18 @@ function renderDashboard() {
 
   for (const s of sessions) {
     const t = sessionTotals(s);
-    input += t.input; output += t.output; cached += t.cached; thinking += t.thinking;
+    input += t.input; output += t.output; cached += t.cached; cacheWrite += t.cacheWrite; thinking += t.thinking;
     subTokens += t.subagentTokens; totalTokens += t.totalTokens; totalCost += t.totalCost;
+    estSaved += (typeof s.cacheSaved === "number") ? s.cacheSaved : (t.cached / 1e6) * 2.4;
     totalTurns += t.turns; totalMin += s.durationMin; totalTools += t.toolCalls;
     switches += s.modelSwitches || 0;
 
     // Models
     for (const m of s.models) {
-      const cur = modelMap.get(m.name) || { name: m.name, provider: s.provider, tokens: 0, cost: 0, turns: 0, input: 0, output: 0, cached: 0 };
-      cur.tokens += m.input + m.output + m.cached + m.thinking;
-      cur.cost += m.cost; cur.turns += m.turns;
-      cur.input += m.input; cur.output += m.output; cur.cached += m.cached;
+      const cur = modelMap.get(m.name) || { name: m.name, provider: s.provider, tokens: 0, cost: 0, turns: 0, input: 0, output: 0, cached: 0, cacheWrite: 0 };
+      cur.tokens += (m.input || 0) + (m.output || 0) + (m.cached || 0) + (m.cacheWrite || 0) + (m.thinking || 0);
+      cur.cost += m.cost || 0; cur.turns += m.turns || 0;
+      cur.input += m.input || 0; cur.output += m.output || 0; cur.cached += m.cached || 0; cur.cacheWrite += m.cacheWrite || 0;
       modelMap.set(m.name, cur);
     }
     // Projects
@@ -1085,8 +1223,8 @@ function renderDashboard() {
     }
   }
 
-  const cacheHit = (input + cached) > 0 ? (cached / (input + cached)) * 100 : 0;
-  const estSaved = (cached / 1e6) * 2.4;
+  const cacheDenom = input + cached + cacheWrite;
+  const cacheHit = cacheDenom > 0 ? (cached / cacheDenom) * 100 : 0;
   const models = [...modelMap.values()].sort((a, b) => b.tokens - a.tokens);
   const projects = [...projectMap.values()].sort((a, b) => b.tokens - a.tokens);
   const categories = [...catMap.values()].sort((a, b) => b.tokens - a.tokens);
@@ -1102,7 +1240,7 @@ function renderDashboard() {
     const dir = state.sortDir === "desc" ? -1 : 1;
     if (state.sortBy === "cost") return (a._t.totalCost - b._t.totalCost) * dir;
     if (state.sortBy === "turns") return (a._t.turns - b._t.turns) * dir;
-    if (state.sortBy === "date") return a.date.localeCompare(b.date) * dir;
+    if (state.sortBy === "date") return a.startedAt ? (a.startedAt.localeCompare(b.startedAt || b.date) * dir) : (a.date.localeCompare(b.date) * dir);
     return (a._t.totalTokens - b._t.totalTokens) * dir;
   });
 
@@ -1113,12 +1251,12 @@ function renderDashboard() {
     <div class="view-header">
       <div>
         <div class="breadcrumb">
-          <button onclick="state.selectedProject=null;state.selectedSessionId=null;render()">All Projects</button>
-          ${state.selectedProject ? `<span>/</span><span class="current">${state.selectedProject}</span>` : ""}
+          <button data-action="all-projects">All Projects</button>
+          ${state.selectedProject ? `<span>/</span><span class="current">${escHtml(state.selectedProject)}</span>` : ""}
         </div>
         <div class="view-title" style="margin-top:4px">
-          ${state.selectedProject ? `Project: ${state.selectedProject}` : "Full AI Usage Overview"}
-          <span class="tag ${state.provider !== 'all' ? state.provider : ''}">${providerLabel}</span>
+          ${state.selectedProject ? `Project: ${escHtml(state.selectedProject)}` : "Full AI Usage Overview"}
+          <span class="tag ${state.provider !== 'all' ? escHtml(state.provider) : ''}">${escHtml(providerLabel)}</span>
         </div>
         <div class="view-sub">${sessions.length} sessions · ${totalTurns} turns · ${fmtMin(totalMin)} active time · ${switches} model switches</div>
       </div>
@@ -1139,7 +1277,7 @@ function renderDashboard() {
       <div class="kpi-card">
         <div class="kpi-label"><span>Cache Hit Rate</span><span>⚡</span></div>
         <div class="kpi-value" style="color:var(--green)">${cacheHit.toFixed(1)}%</div>
-        <div class="kpi-sub"><strong>${fmtNum(cached)}</strong> cached tokens</div>
+        <div class="kpi-sub"><strong>${fmtNum(cached)}</strong> read · <strong>${fmtNum(cacheWrite)}</strong> write</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label"><span>Sessions / Turns</span><span>💬</span></div>
@@ -1153,8 +1291,8 @@ function renderDashboard() {
       </div>
       <div class="kpi-card">
         <div class="kpi-label"><span>Top Model</span><span>★</span></div>
-        <div class="kpi-value" style="font-size:14px;line-height:1.35;margin-top:4px">${topModel}</div>
-        <div class="kpi-sub">Top project: <strong>${topProject}</strong></div>
+        <div class="kpi-value" style="font-size:14px;line-height:1.35;margin-top:4px">${escHtml(topModel)}</div>
+        <div class="kpi-sub">Top project: <strong>${escHtml(topProject)}</strong></div>
       </div>
     </div>
 
@@ -1163,12 +1301,13 @@ function renderDashboard() {
       <div class="card-header">
         <div>
           <div class="card-title">Token Composition</div>
-          <div class="card-sub">Breakdown of input, output, cached reads, reasoning/thinking, and subagents</div>
+          <div class="card-sub">Breakdown of cached reads, cache writes, input, subagents, thinking, and output</div>
         </div>
         <div class="card-sub" style="font-family:var(--mono)">${fmtNum(totalTokens)} total</div>
       </div>
       <div class="stack-bar">
-        <div class="stack-seg" style="width:${pct(cached)}%;background:var(--green)" title="Cached: ${fmtNum(cached)}"></div>
+        <div class="stack-seg" style="width:${pct(cached)}%;background:var(--green)" title="Cached Read: ${fmtNum(cached)}"></div>
+        <div class="stack-seg" style="width:${pct(cacheWrite)}%;background:var(--amber)" title="Cache Write: ${fmtNum(cacheWrite)}"></div>
         <div class="stack-seg" style="width:${pct(input)}%;background:var(--gemini)" title="Input: ${fmtNum(input)}"></div>
         <div class="stack-seg" style="width:${pct(subTokens)}%;background:var(--cyan)" title="Subagents: ${fmtNum(subTokens)}"></div>
         <div class="stack-seg" style="width:${pct(thinking)}%;background:var(--purple)" title="Thinking: ${fmtNum(thinking)}"></div>
@@ -1176,6 +1315,7 @@ function renderDashboard() {
       </div>
       <div class="legend">
         <div class="legend-item"><span class="legend-swatch" style="background:var(--green)"></span>Cached: <strong>${fmtNum(cached)}</strong> (${pct(cached)}%)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span>Cache Write: <strong>${fmtNum(cacheWrite)}</strong> (${pct(cacheWrite)}%)</div>
         <div class="legend-item"><span class="legend-swatch" style="background:var(--gemini)"></span>Input: <strong>${fmtNum(input)}</strong> (${pct(input)}%)</div>
         <div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span>Subagents: <strong>${fmtNum(subTokens)}</strong> (${pct(subTokens)}%)</div>
         <div class="legend-item"><span class="legend-swatch" style="background:var(--purple)"></span>Thinking: <strong>${fmtNum(thinking)}</strong> (${pct(thinking)}%)</div>
@@ -1192,8 +1332,8 @@ function renderDashboard() {
             <div class="card-sub">Daily average: ${fmtNum(totalTokens / Math.max(days.length, 1))} tokens · ${fmtCost(totalCost / Math.max(days.length, 1))}</div>
           </div>
           <div class="pill-group">
-            <button class="pill-btn ${state.chartMetric==='tokens'?'active':''}" onclick="state.chartMetric='tokens';renderDashboard()">Tokens</button>
-            <button class="pill-btn ${state.chartMetric==='cost'?'active':''}" onclick="state.chartMetric='cost';renderDashboard()">Cost</button>
+            <button class="pill-btn ${state.chartMetric==='tokens'?'active':''}" data-metric="tokens">Tokens</button>
+            <button class="pill-btn ${state.chartMetric==='cost'?'active':''}" data-metric="cost">Cost</button>
           </div>
         </div>
         <div class="chart-wrap">
@@ -1216,7 +1356,7 @@ function renderDashboard() {
             return `
               <div class="bar-row">
                 <div class="bar-row-top">
-                  <span class="bar-row-name"><span class="dot ${m.provider}"></span>${m.name}</span>
+                  <span class="bar-row-name"><span class="dot ${escHtml(m.provider)}"></span>${escHtml(m.name)}</span>
                   <span class="bar-row-val">${fmtNum(m.tokens)} · ${fmtCost(m.cost)}</span>
                 </div>
                 <div class="bar-track"><div class="bar-fill" style="width:${Math.max(share, 2)}%;background:${color}"></div></div>
@@ -1241,9 +1381,9 @@ function renderDashboard() {
           ${projects.map(p => {
             const share = (p.tokens / Math.max(totalTokens, 1)) * 100;
             return `
-              <div class="bar-row clickable" onclick="state.selectedProject='${p.name}';state.selectedSessionId=null;render()">
+              <div class="bar-row clickable" data-action="select-project" data-project="${escHtml(p.name)}">
                 <div class="bar-row-top">
-                  <span class="bar-row-name">📁 ${p.name}</span>
+                  <span class="bar-row-name">📁 ${escHtml(p.name)}</span>
                   <span class="bar-row-val">${fmtNum(p.tokens)} (${share.toFixed(0)}%)</span>
                 </div>
                 <div class="bar-track"><div class="bar-fill" style="width:${Math.max(share,3)}%;background:var(--accent)"></div></div>
@@ -1268,7 +1408,7 @@ function renderDashboard() {
             return `
               <div class="bar-row">
                 <div class="bar-row-top">
-                  <span class="bar-row-name">${c.name}</span>
+                  <span class="bar-row-name">${escHtml(c.name)}</span>
                   <span class="bar-row-val">${fmtNum(c.tokens)} · ${c.count} chats</span>
                 </div>
                 <div class="bar-track"><div class="bar-fill" style="width:${Math.max(share,3)}%;background:${colors[idx % colors.length]}"></div></div>
@@ -1291,7 +1431,7 @@ function renderDashboard() {
             return `
               <div class="bar-row">
                 <div class="bar-row-top">
-                  <span class="bar-row-name" style="font-family:var(--mono);font-size:12px">${name}</span>
+                  <span class="bar-row-name" style="font-family:var(--mono);font-size:12px">${escHtml(name)}</span>
                   <span class="bar-row-val">${count}</span>
                 </div>
                 <div class="bar-track"><div class="bar-fill" style="width:${(count/maxC)*100}%;background:var(--cyan)"></div></div>
@@ -1333,10 +1473,10 @@ function renderDashboard() {
         </div>
         <div class="insight-list">
           ${allFlags.length ? allFlags.slice(0, 4).map(f => `
-            <div class="insight-item ${f.level}" style="cursor:pointer" onclick="state.selectedProject='${f.project}';state.selectedSessionId='${f.sessionId}';render()">
+            <div class="insight-item ${escHtml(f.level)}" style="cursor:pointer" data-action="select-session" data-project="${escHtml(f.project)}" data-id="${escHtml(f.sessionId)}">
               <div>
-                <div class="insight-title">${f.title} <span style="color:var(--text-dim);font-weight:400">· ${f.sessionTitle}</span></div>
-                <div class="insight-desc">${f.desc}</div>
+                <div class="insight-title">${escHtml(f.title)} <span style="color:var(--text-dim);font-weight:400">· ${escHtml(f.sessionTitle)}</span></div>
+                <div class="insight-desc">${escHtml(f.desc)}</div>
               </div>
             </div>
           `).join("") : `<div class="card-sub">No waste flags detected in this view.</div>`}
@@ -1360,25 +1500,25 @@ function renderDashboard() {
               <th>Project</th>
               <th>Task</th>
               <th>Primary Model</th>
-              <th class="num" onclick="toggleSort('date')">Date</th>
-              <th class="num" onclick="toggleSort('turns')">Turns</th>
-              <th class="num" onclick="toggleSort('tokens')">Tokens ▾</th>
-              <th class="num" onclick="toggleSort('cost')">Cost</th>
+              <th class="num" data-sort="date">Date${state.sortBy==="date" ? (state.sortDir==="desc"?" ▾":" ▴") : ""}</th>
+              <th class="num" data-sort="turns">Turns${state.sortBy==="turns" ? (state.sortDir==="desc"?" ▾":" ▴") : ""}</th>
+              <th class="num" data-sort="tokens">Tokens${state.sortBy==="tokens" ? (state.sortDir==="desc"?" ▾":" ▴") : ""}</th>
+              <th class="num" data-sort="cost">Cost${state.sortBy==="cost" ? (state.sortDir==="desc"?" ▾":" ▴") : ""}</th>
             </tr>
           </thead>
           <tbody>
             ${sortedSessions.map(s => `
-              <tr class="clickable-row" onclick="state.selectedProject='${s.project}';state.selectedSessionId='${s.id}';render()">
+              <tr class="clickable-row" data-action="select-session" data-project="${escHtml(s.project)}" data-id="${escHtml(s.id)}">
                 <td>
                   <div style="display:flex;align-items:center;gap:8px;font-weight:500">
-                    <span class="dot ${s.provider}"></span>
-                    <span>${s.title}</span>
+                    <span class="dot ${escHtml(s.provider)}"></span>
+                    <span>${escHtml(s.title)}</span>
                   </div>
                 </td>
-                <td><span class="tag">${s.project}</span></td>
-                <td><span class="card-sub">${s.category}</span></td>
-                <td style="color:var(--text-muted);font-size:12px">${s.models[0]?.name || "-"}</td>
-                <td class="num" style="color:var(--text-dim)">${s.date}</td>
+                <td><span class="tag">${escHtml(s.project)}</span></td>
+                <td><span class="card-sub">${escHtml(s.category)}</span></td>
+                <td style="color:var(--text-muted);font-size:12px">${escHtml(s.models[0]?.name || "-")}</td>
+                <td class="num" style="color:var(--text-dim)">${escHtml(s.date)}</td>
                 <td class="num">${s._t.turns}</td>
                 <td class="num" style="font-weight:600">${fmtNum(s._t.totalTokens)}</td>
                 <td class="num">${fmtCost(s._t.totalCost)}</td>
@@ -1390,7 +1530,29 @@ function renderDashboard() {
     </div>
   `;
 
+  bindDashboardEvents(root);
   attachChartTooltips();
+}
+
+function bindDashboardEvents(root) {
+  root.querySelectorAll("[data-action='all-projects']").forEach(el => {
+    el.onclick = () => { state.view = "dashboard"; state.selectedProject = null; state.selectedSessionId = null; render(); };
+  });
+  root.querySelectorAll("[data-action='select-project']").forEach(el => {
+    el.onclick = () => { state.view = "dashboard"; state.selectedProject = el.dataset.project; state.selectedSessionId = null; render(); };
+  });
+  root.querySelectorAll("[data-action='select-session']").forEach(el => {
+    el.onclick = () => { state.view = "dashboard"; state.selectedProject = el.dataset.project; state.selectedSessionId = el.dataset.id; render(); };
+  });
+  root.querySelectorAll("[data-action='back-project']").forEach(el => {
+    el.onclick = () => { state.view = "dashboard"; state.selectedSessionId = null; render(); };
+  });
+  root.querySelectorAll("[data-metric]").forEach(el => {
+    el.onclick = () => { state.chartMetric = el.dataset.metric; renderDashboard(); };
+  });
+  root.querySelectorAll("[data-sort]").forEach(el => {
+    el.onclick = () => toggleSort(el.dataset.sort);
+  });
 }
 
 /**
@@ -1408,20 +1570,20 @@ function renderSessionView(session) {
     <div class="view-header">
       <div>
         <div class="breadcrumb">
-          <button onclick="state.selectedProject=null;state.selectedSessionId=null;render()">All Projects</button>
+          <button data-action="all-projects">All Projects</button>
           <span>/</span>
-          <button onclick="state.selectedSessionId=null;render()">${session.project}</button>
+          <button data-action="back-project">${escHtml(session.project)}</button>
           <span>/</span>
-          <span class="current">${session.title}</span>
+          <span class="current">${escHtml(session.title)}</span>
         </div>
         <div class="view-title" style="margin-top:6px">
-          ${session.title}
-          <span class="tag ${session.provider}">${session.provider === "gemini" ? "Gemini" : "Claude"}</span>
-          <span class="tag">${session.category}</span>
+          ${escHtml(session.title)}
+          <span class="tag ${escHtml(session.provider)}">${session.provider === "gemini" ? "Gemini" : "Claude"}</span>
+          <span class="tag">${escHtml(session.category)}</span>
         </div>
-        <div class="view-sub">${session.date} at ${String(session.hour).padStart(2,"0")}:00 · ${fmtMin(session.durationMin)} duration · Max context ${fmtNum(t.maxContext)}</div>
+        <div class="view-sub">${escHtml(session.date)} at ${String(session.hour).padStart(2,"0")}:00 · ${fmtMin(session.durationMin)} duration · Max context ${fmtNum(t.maxContext)}</div>
       </div>
-      <button class="back-btn" onclick="state.selectedSessionId=null;render()">← Back to ${session.project}</button>
+      <button class="back-btn" data-action="back-project">← Back to ${escHtml(session.project)}</button>
     </div>
 
     <!-- SESSION KPIs -->
@@ -1439,7 +1601,7 @@ function renderSessionView(session) {
       <div class="kpi-card">
         <div class="kpi-label"><span>Cache Hit Rate</span></div>
         <div class="kpi-value" style="color:var(--green)">${t.cacheRate.toFixed(1)}%</div>
-        <div class="kpi-sub"><strong>${fmtNum(t.cached)}</strong> cached</div>
+        <div class="kpi-sub"><strong>${fmtNum(t.cached)}</strong> read · <strong>${fmtNum(t.cacheWrite)}</strong> write</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label"><span>Turns</span></div>
@@ -1466,6 +1628,7 @@ function renderSessionView(session) {
       </div>
       <div class="stack-bar">
         <div class="stack-seg" style="width:${pct(t.cached)}%;background:var(--green)"></div>
+        <div class="stack-seg" style="width:${pct(t.cacheWrite)}%;background:var(--amber)"></div>
         <div class="stack-seg" style="width:${pct(t.input)}%;background:var(--gemini)"></div>
         <div class="stack-seg" style="width:${pct(t.subagentTokens)}%;background:var(--cyan)"></div>
         <div class="stack-seg" style="width:${pct(t.thinking)}%;background:var(--purple)"></div>
@@ -1473,6 +1636,7 @@ function renderSessionView(session) {
       </div>
       <div class="legend">
         <div class="legend-item"><span class="legend-swatch" style="background:var(--green)"></span>Cached ${fmtNum(t.cached)} (${pct(t.cached)}%)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span>Cache Write ${fmtNum(t.cacheWrite)} (${pct(t.cacheWrite)}%)</div>
         <div class="legend-item"><span class="legend-swatch" style="background:var(--gemini)"></span>Input ${fmtNum(t.input)} (${pct(t.input)}%)</div>
         <div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span>Subagents ${fmtNum(t.subagentTokens)} (${pct(t.subagentTokens)}%)</div>
         <div class="legend-item"><span class="legend-swatch" style="background:var(--purple)"></span>Thinking ${fmtNum(t.thinking)} (${pct(t.thinking)}%)</div>
@@ -1498,25 +1662,25 @@ function renderSessionView(session) {
         </div>
         <div class="bar-list">
           ${session.models.map(m => {
-            const mt = m.input + m.output + m.cached + m.thinking;
+            const mt = (m.input || 0) + (m.output || 0) + (m.cached || 0) + (m.cacheWrite || 0) + (m.thinking || 0);
             return `
               <div class="bar-row">
                 <div class="bar-row-top">
-                  <span class="bar-row-name"><span class="dot ${session.provider}"></span>${m.name}</span>
+                  <span class="bar-row-name"><span class="dot ${escHtml(session.provider)}"></span>${escHtml(m.name)}</span>
                   <span class="bar-row-val">${fmtNum(mt)} · ${fmtCost(m.cost)}</span>
                 </div>
-                <div class="bar-track"><div class="bar-fill" style="width:${(mt/t.totalTokens)*100}%;background:${session.provider==='gemini'?'var(--gemini)':'var(--claude)'}"></div></div>
-                <div class="card-sub">${m.turns} turns · In ${fmtNum(m.input)} · Out ${fmtNum(m.output)} · Cache ${fmtNum(m.cached)}</div>
+                <div class="bar-track"><div class="bar-fill" style="width:${(mt/Math.max(t.totalTokens,1))*100}%;background:${session.provider==='gemini'?'var(--gemini)':'var(--claude)'}"></div></div>
+                <div class="card-sub">${m.turns} turns · In ${fmtNum(m.input)} · Out ${fmtNum(m.output)} · Cache ${fmtNum(m.cached)}${m.cacheWrite ? ` · Write ${fmtNum(m.cacheWrite)}` : ""}</div>
               </div>
             `;
           }).join("")}
           ${(session.subagents || []).map(sa => `
             <div class="bar-row">
               <div class="bar-row-top">
-                <span class="bar-row-name">↳ Subagent: ${sa.role}</span>
+                <span class="bar-row-name">↳ Subagent: ${escHtml(sa.role)}</span>
                 <span class="bar-row-val">${fmtNum(sa.tokens)} · ${fmtCost(sa.cost)}</span>
               </div>
-              <div class="bar-track"><div class="bar-fill" style="width:${(sa.tokens/t.totalTokens)*100}%;background:var(--cyan)"></div></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${(sa.tokens/Math.max(t.totalTokens,1))*100}%;background:var(--cyan)"></div></div>
             </div>
           `).join("")}
         </div>
@@ -1530,15 +1694,15 @@ function renderSessionView(session) {
           <div class="card-title">Tools Called (${t.toolCalls})</div>
         </div>
         <div class="bar-list">
-          ${tools.map(([name, count]) => `
+          ${tools.length ? tools.map(([name, count]) => `
             <div class="bar-row">
               <div class="bar-row-top">
-                <span class="bar-row-name" style="font-family:var(--mono);font-size:12px">${name}</span>
+                <span class="bar-row-name" style="font-family:var(--mono);font-size:12px">${escHtml(name)}</span>
                 <span class="bar-row-val">${count}</span>
               </div>
               <div class="bar-track"><div class="bar-fill" style="width:${(count/(tools[0]?.[1]||1))*100}%;background:var(--cyan)"></div></div>
             </div>
-          `).join("")}
+          `).join("") : `<div class="card-sub">No tool calls recorded.</div>`}
         </div>
       </div>
 
@@ -1548,10 +1712,10 @@ function renderSessionView(session) {
         </div>
         <div class="insight-list">
           ${(session.flags || []).length ? session.flags.map(f => `
-            <div class="insight-item ${f.level}">
+            <div class="insight-item ${escHtml(f.level)}">
               <div>
-                <div class="insight-title">${f.title}</div>
-                <div class="insight-desc">${f.desc}</div>
+                <div class="insight-title">${escHtml(f.title)}</div>
+                <div class="insight-desc">${escHtml(f.desc)}</div>
               </div>
             </div>
           `).join("") : `<div class="card-sub">No issues flagged for this session.</div>`}
@@ -1559,6 +1723,65 @@ function renderSessionView(session) {
       </div>
     </div>
   `;
+  bindDashboardEvents(root);
+}
+
+function renderDevView() {
+  const root = document.getElementById("appRoot");
+  const owner = REPORT_DATA.owner || {
+    name: "Muxsinjon Maxsudovich",
+    role: "Software Engineer · Tashkent, Uzbekistan",
+    website: "https://www.muxsinjon.uz",
+    devPage: "https://www.muxsinjon.uz/dev",
+    github: "https://github.com/muxsin"
+  };
+  const devUrl = owner.devPage || "https://www.muxsinjon.uz/dev";
+
+  root.innerHTML = `
+    <div class="view-header">
+      <div>
+        <div class="breadcrumb">
+          <button data-action="all-projects">Overview</button>
+          <span>/</span>
+          <span class="current">muxsinjon.uz/dev</span>
+        </div>
+        <div class="view-title" style="margin-top:4px">
+          ${escHtml(owner.name)} — Dev Portal
+          <span class="tag">${escHtml(owner.role)}</span>
+        </div>
+      </div>
+      <button class="back-btn" id="backFromDev">← Back to Dashboard</button>
+    </div>
+
+    <div class="webview-card">
+      <div class="webview-bar">
+        <span class="webview-url">${escHtml(devUrl)}</span>
+        <div class="webview-actions">
+          <button class="dt-btn ghost" id="reloadDevFrame">↻ Reload</button>
+          <a class="dt-btn" href="${escHtml(devUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Open externally ↗</a>
+        </div>
+      </div>
+      <iframe
+        id="devWebview"
+        class="webview-frame"
+        src="${escHtml(devUrl)}"
+        title="Muxsinjon Maxsudovich Dev Page"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+        referrerpolicy="no-referrer"
+      ></iframe>
+      <div class="webview-note">
+        <span>Owner: <strong>${escHtml(owner.name)}</strong> · Portfolio: <a href="${escHtml(owner.website)}" target="_blank" rel="noopener noreferrer" style="color:var(--gemini)">${escHtml(owner.website)}</a> · GitHub: <a href="${escHtml(owner.github)}" target="_blank" rel="noopener noreferrer" style="color:var(--gemini)">@muxsin</a></span>
+        <span>If offline or blocked by site frame headers, use "Open externally ↗".</span>
+      </div>
+    </div>
+  `;
+
+  bindDashboardEvents(root);
+  document.getElementById("backFromDev").onclick = () => { state.view = "dashboard"; render(); };
+  document.getElementById("reloadDevFrame").onclick = () => {
+    const frame = document.getElementById("devWebview");
+    if (frame) frame.src = devUrl;
+  };
 }
 
 /**
@@ -1583,15 +1806,19 @@ function renderBarChartSVG(days, metric) {
   }
 
   let bars = "";
+  const labelEvery = Math.max(1, Math.ceil(days.length / 12));
   days.forEach((d, i) => {
     const x = padL + i * step + (step - barW) / 2;
     const h = (d[metric] / maxVal) * innerH;
     const y = padT + innerH - h;
     const color = state.provider === "gemini" ? "var(--gemini)" : state.provider === "claude" ? "var(--claude)" : "var(--accent)";
+    const labelHtml = (i % labelEvery === 0 || i === days.length - 1)
+      ? `<text x="${x + barW / 2}" y="${H - 8}" text-anchor="middle" fill="#64708a" font-size="10" font-family="var(--mono)">${escHtml(d.date.slice(5))}</text>`
+      : "";
     bars += `
       <rect class="trend-bar" x="${x}" y="${y}" width="${barW}" height="${Math.max(h, 2)}" rx="5" fill="${color}" opacity="0.88"
-        data-tip="${d.date} · ${fmtNum(d.tokens)} tokens · ${fmtCost(d.cost)}" />
-      <text x="${x + barW / 2}" y="${H - 8}" text-anchor="middle" fill="#64708a" font-size="10" font-family="var(--mono)">${d.date.slice(5)}</text>
+        data-tip="${escHtml(d.date)} · ${fmtNum(d.tokens)} tokens · ${fmtCost(d.cost)}" />
+      ${labelHtml}
     `;
   });
 
@@ -1670,6 +1897,11 @@ function toggleSort(col) {
  */
 function render() {
   renderSidebar();
+  renderSidebarFooter();
+  if (state.view === "dev") {
+    renderDevView();
+    return;
+  }
   if (state.selectedSessionId) {
     const s = REPORT_DATA.sessions.find(x => x.id === state.selectedSessionId);
     if (s && (state.provider === "all" || s.provider === state.provider)) {
@@ -1688,6 +1920,7 @@ document.querySelectorAll("#providerTabs .tab-btn").forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll("#providerTabs .tab-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
+    state.view = "dashboard";
     state.provider = btn.dataset.provider;
     state.selectedSessionId = null;
     render();
